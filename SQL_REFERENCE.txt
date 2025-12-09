@@ -1,0 +1,427 @@
+# DreyCare - SQL Quick Reference & Additional Commands
+
+## 📝 Creating the Admin User (IMPORTANT)
+
+After running DATABASE_SETUP.sql, you MUST create an admin user:
+
+### Step 1: Create Admin in Supabase Auth
+1. Open your Supabase dashboard
+2. Go to **Authentication** → **Users**
+3. Click **Add User**
+4. Email: `admin@dreycare.com`
+5. Password: Choose something strong
+6. Click **Create User**
+7. Copy the User ID (appears after creation)
+
+### Step 2: Insert Admin Staff Record
+Replace `YOUR_USER_ID` with the actual ID from step 7:
+
+```sql
+INSERT INTO staff (email, role, display_name, user_id, is_active)
+VALUES (
+    'admin@dreycare.com',
+    'admin',
+    'Administrator',
+    'YOUR_USER_ID',
+    true
+);
+```
+
+---
+
+## 🔍 Useful SQL Queries for Maintenance
+
+### View All Staff
+```sql
+SELECT id, email, role, display_name, is_active, is_online 
+FROM staff 
+ORDER BY created_at DESC;
+```
+
+### View All Patients
+```sql
+SELECT id, name, phone, date_of_birth, gender, address, created_at 
+FROM patients 
+ORDER BY name;
+```
+
+### View All Pending Bills
+```sql
+SELECT b.id, p.name as patient_name, b.amount, b.bill_date, b.status
+FROM bills b
+JOIN patient_visits pv ON b.patient_visit_id = pv.id
+JOIN patients p ON pv.patient_id = p.id
+WHERE b.status = 'pending'
+ORDER BY b.bill_date DESC;
+```
+
+### View Pharmacy Inventory
+```sql
+SELECT id, name, quantity, purchase_price, sales_price, 
+       (quantity * purchase_price) as stock_value
+FROM drugs_inventory
+ORDER BY name;
+```
+
+### View Recent Patient Visits
+```sql
+SELECT pv.id, p.name, pv.visit_date, pv.chief_complaint, pv.status
+FROM patient_visits pv
+JOIN patients p ON pv.patient_id = p.id
+ORDER BY pv.visit_date DESC
+LIMIT 20;
+```
+
+### View Doctor's Diagnoses
+```sql
+SELECT d.id, p.name, d.diagnosis_text, d.prescribed_drugs, d.created_date
+FROM diagnosis d
+JOIN patient_visits pv ON d.patient_visit_id = pv.id
+JOIN patients p ON pv.patient_id = p.id
+ORDER BY d.created_date DESC;
+```
+
+### View Lab Results
+```sql
+SELECT lr.id, p.name, lr.results, lr.test_date
+FROM lab_results lr
+JOIN patient_visits pv ON lr.patient_visit_id = pv.id
+JOIN patients p ON pv.patient_id = p.id
+ORDER BY lr.test_date DESC;
+```
+
+### View All Payments
+```sql
+SELECT p.id, b.id as bill_id, pt.name, p.amount_paid, p.payment_method, p.payment_date
+FROM payments p
+JOIN bills b ON p.bill_id = b.id
+JOIN patient_visits pv ON b.patient_visit_id = pv.id
+JOIN patients pt ON pv.patient_id = pt.id
+ORDER BY p.payment_date DESC;
+```
+
+### View Sales Records
+```sql
+SELECT sr.id, p.name, sr.drug_name, sr.quantity, sr.unit_price, 
+       (sr.quantity * sr.unit_price) as total, sr.sale_date
+FROM sales_records sr
+JOIN patient_visits pv ON sr.patient_visit_id = pv.id
+JOIN patients p ON pv.patient_id = p.id
+ORDER BY sr.sale_date DESC;
+```
+
+### View Staff Messages
+```sql
+SELECT m.id, s_from.display_name as from_staff, s_to.display_name as to_staff, 
+       m.message, m.status, m.created_date
+FROM messages m
+JOIN staff s_from ON m.from_staff_id = s_from.id
+JOIN staff s_to ON m.to_staff_id = s_to.id
+ORDER BY m.created_date DESC;
+```
+
+---
+
+## 🔧 Maintenance Commands
+
+### Reset Drug Inventory (Set all to 0)
+```sql
+UPDATE drugs_inventory 
+SET quantity = 0;
+```
+
+### Clear All Sales Records
+```sql
+DELETE FROM sales_records;
+```
+
+### Reset All Bills to Pending
+```sql
+UPDATE bills 
+SET status = 'pending';
+```
+
+### Delete All Test Staff
+```sql
+DELETE FROM staff 
+WHERE email LIKE '%@test.com';
+```
+
+### Archive Old Visits (before certain date)
+```sql
+-- Change date as needed
+DELETE FROM patient_visits 
+WHERE visit_date < '2024-01-01';
+```
+
+### Deactivate All Staff Except Admin
+```sql
+UPDATE staff 
+SET is_active = false 
+WHERE role != 'admin';
+```
+
+---
+
+## 📊 Analytics Queries
+
+### Total Revenue (All Time)
+```sql
+SELECT SUM(p.amount_paid) as total_revenue
+FROM payments p;
+```
+
+### Revenue by Payment Method
+```sql
+SELECT p.payment_method, SUM(p.amount_paid) as total
+FROM payments p
+GROUP BY p.payment_method
+ORDER BY total DESC;
+```
+
+### Total Patients Seen
+```sql
+SELECT COUNT(DISTINCT patient_id) as total_patients
+FROM patient_visits;
+```
+
+### Visits by Doctor
+```sql
+SELECT s.display_name, COUNT(pv.id) as visit_count
+FROM patient_visits pv
+JOIN staff s ON pv.doctor_id = s.id
+WHERE s.role = 'doctor'
+GROUP BY s.id, s.display_name
+ORDER BY visit_count DESC;
+```
+
+### Drug Usage (Most Dispensed)
+```sql
+SELECT drug_name, SUM(quantity) as total_dispensed, SUM(quantity * unit_price) as revenue
+FROM sales_records
+GROUP BY drug_name
+ORDER BY total_dispensed DESC;
+```
+
+### Pending vs Completed Bills
+```sql
+SELECT status, COUNT(*) as count
+FROM bills
+GROUP BY status;
+```
+
+### Average Bill Amount
+```sql
+SELECT AVG(amount) as average_bill
+FROM bills;
+```
+
+### Staff Activity (Messages Sent)
+```sql
+SELECT s.display_name, COUNT(m.id) as messages_sent
+FROM messages m
+JOIN staff s ON m.from_staff_id = s.id
+GROUP BY s.id, s.display_name
+ORDER BY messages_sent DESC;
+```
+
+---
+
+## 🔐 Security & Backup Commands
+
+### Export All Patient Data (Backup)
+```sql
+-- Run this to get CSV export of patients
+COPY (
+  SELECT p.id, p.name, p.phone, p.date_of_birth, p.gender, p.address
+  FROM patients p
+) TO STDOUT WITH CSV HEADER;
+```
+
+### Export All Staff
+```sql
+COPY (
+  SELECT id, email, role, display_name, is_active
+  FROM staff
+) TO STDOUT WITH CSV HEADER;
+```
+
+### View All Active Sessions
+```sql
+SELECT email, last_sign_in_at, created_at
+FROM auth.users
+WHERE email != ''
+ORDER BY last_sign_in_at DESC;
+```
+
+---
+
+## ⚠️ Dangerous Operations (Use with Care!)
+
+### Completely Reset Database
+```sql
+-- CAUTION: This deletes EVERYTHING
+DROP TABLE IF EXISTS messages CASCADE;
+DROP TABLE IF EXISTS payments CASCADE;
+DROP TABLE IF EXISTS bills CASCADE;
+DROP TABLE IF EXISTS sales_records CASCADE;
+DROP TABLE IF EXISTS drugs_inventory CASCADE;
+DROP TABLE IF EXISTS lab_results CASCADE;
+DROP TABLE IF EXISTS diagnosis CASCADE;
+DROP TABLE IF EXISTS patient_visits CASCADE;
+DROP TABLE IF EXISTS patients CASCADE;
+DROP TABLE IF EXISTS staff CASCADE;
+```
+
+### Delete All Data (Keep Tables)
+```sql
+DELETE FROM messages;
+DELETE FROM payments;
+DELETE FROM bills;
+DELETE FROM sales_records;
+DELETE FROM drugs_inventory;
+DELETE FROM lab_results;
+DELETE FROM diagnosis;
+DELETE FROM patient_visits;
+DELETE FROM patients;
+DELETE FROM staff;
+```
+
+---
+
+## 🔄 Data Migration Queries
+
+### Copy Patient to Another System
+```sql
+SELECT *
+FROM patients
+WHERE id = 'PATIENT_ID';
+```
+
+### Get Patient History
+```sql
+SELECT pv.*, d.diagnosis_text, d.prescribed_drugs, lr.results
+FROM patient_visits pv
+LEFT JOIN diagnosis d ON pv.id = d.patient_visit_id
+LEFT JOIN lab_results lr ON pv.id = lr.patient_visit_id
+WHERE pv.patient_id = 'PATIENT_ID'
+ORDER BY pv.visit_date DESC;
+```
+
+---
+
+## 📈 Performance Optimization
+
+### Check Index Usage
+```sql
+SELECT schemaname, tablename, indexname
+FROM pg_indexes
+WHERE schemaname NOT IN ('pg_catalog', 'information_schema')
+ORDER BY tablename, indexname;
+```
+
+### Find Slow Queries (View Query Stats)
+```sql
+SELECT query, calls, mean_time
+FROM pg_stat_statements
+ORDER BY mean_time DESC
+LIMIT 10;
+```
+
+### Check Table Sizes
+```sql
+SELECT 
+    schemaname,
+    tablename,
+    pg_size_pretty(pg_total_relation_size(schemaname||'.'||tablename)) AS size
+FROM pg_tables
+WHERE schemaname NOT IN ('pg_catalog', 'information_schema')
+ORDER BY pg_total_relation_size(schemaname||'.'||tablename) DESC;
+```
+
+---
+
+## 🆘 Common Issues & Fixes
+
+### Issue: "User already exists"
+```sql
+-- Delete user from staff table, not auth
+DELETE FROM staff WHERE email = 'test@example.com';
+```
+
+### Issue: "Foreign key constraint failed"
+```sql
+-- You're trying to delete a record that's referenced
+-- Check related records first:
+SELECT * FROM patient_visits WHERE doctor_id = 'DOCTOR_ID';
+```
+
+### Issue: "RLS policy violation"
+```sql
+-- User doesn't have permission
+-- Check the RLS policy for that table
+-- Make sure user is assigned the correct role
+```
+
+### Issue: "Duplicate key value violates unique constraint"
+```sql
+-- Drug name already exists
+-- Use UPDATE instead of INSERT:
+UPDATE drugs_inventory 
+SET quantity = quantity + 10
+WHERE name = 'Paracetamol 500mg';
+```
+
+---
+
+## 📞 Getting Help with Queries
+
+If a query fails:
+1. Check syntax in Supabase SQL editor
+2. Look at the error message
+3. Verify table and column names
+4. Check RLS policies
+5. Try with simpler query first
+6. Use EXPLAIN to analyze query plan:
+
+```sql
+EXPLAIN SELECT * FROM patients WHERE name LIKE '%John%';
+```
+
+---
+
+## ✅ Regular Maintenance Schedule
+
+### Daily
+- Monitor error logs
+- Check pending bills
+
+### Weekly
+- Backup database
+- Review staff activity
+- Check inventory levels
+
+### Monthly
+- Analyze slowest queries
+- Review security logs
+- Archive old records
+
+### Quarterly
+- Full database backup
+- RLS policy review
+- Performance optimization
+
+---
+
+## 🎓 SQL Learning Resources
+
+- PostgreSQL Docs: https://www.postgresql.org/docs/
+- Supabase SQL Guide: https://supabase.com/docs/guides/database
+- W3Schools SQL: https://www.w3schools.com/sql/
+- Mode Analytics SQL Tutorial: https://mode.com/sql-tutorial/
+
+---
+
+**Note**: Always test queries in a test database first before running on production!
+
+For more help, check the main DATABASE_SETUP.sql file for the complete schema.

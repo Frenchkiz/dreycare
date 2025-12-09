@@ -1,0 +1,245 @@
+# DreyCare Quick Start Guide (5 Minutes)
+
+## Step 1: Get Your Supabase Credentials (1 min)
+
+Your Supabase project is already set up with:
+- **URL**: https://mirbvruzttwiafypcewe.supabase.co
+- **API Key**: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1pcmJ2cnV6dHR3aWFmeXBjZXdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ4NTU5NTEsImV4cCI6MjA4MDQzMTk1MX0.MY6_2bXnawLXvdY0NWPoBCQCKdppgC7XDbC4yaxjBug
+
+These are already configured in `script.js`, so no changes needed!
+
+## Step 2: Run Database Setup (1 min)
+
+1. Go to: https://app.supabase.com
+2. Login to your project
+3. Click **SQL Editor** on the left
+4. Click **New Query**
+5. Copy ALL content from `DATABASE_SETUP.sql`
+6. Paste into the query box
+7. Click **Run**
+8. Wait for all queries to complete ✓
+
+## Step 3: Create Admin Account (1 min)
+
+1. In Supabase, go to **Authentication** → **Users**
+2. Click **Add User**
+3. Enter:
+   - Email: `admin@dreycare.com`
+   - Password: `Admin@123` (change this!)
+   - Click **Create User**
+4. Copy the User ID (shown after creation)
+5. Go back to **SQL Editor**
+6. Click **New Query**
+7. Run this SQL (replace USER_ID):
+```sql
+INSERT INTO staff (email, role, display_name, user_id, is_active)
+VALUES (
+    'admin@dreycare.com',
+    'admin',
+    'Administrator',
+    'USER_ID_HERE',
+    true
+);
+```
+
+## Step 4: Create Storage Bucket (1 min)
+
+1. In Supabase, go to **Storage**
+2. Click **Create Bucket**
+3. Name: `patient-documents`
+4. Check **Private** bucket
+5. Click **Create Bucket**
+6. Click on the bucket
+7. Click **Policies** tab
+8. Skip RLS for now (can add later if needed)
+
+## Step 5: Test Login (1 min)
+
+1. Open `index.html` in your browser
+2. Login with:
+   - Email: `admin@dreycare.com`
+   - Password: `Admin@123`
+3. You should see the Admin Dashboard ✓
+
+## 🎉 Success!
+
+Your DreyCare system is ready to use!
+
+---
+
+## Next: Create Test Staff
+
+As Admin, create test accounts for each role:
+
+### Create a Receptionist
+1. Click **Staff Management**
+2. Fill in form:
+   - Email: `receptionist@test.com`
+   - Password: `Test@123`
+   - Role: **Receptionist**
+   - Display Name: `Front Desk Staff`
+3. Click **Create Account**
+
+### Create a Doctor
+1. Fill in form:
+   - Email: `doctor@test.com`
+   - Password: `Test@123`
+   - Role: **Doctor**
+   - Display Name: `Dr. John Smith`
+2. Click **Create Account**
+
+### Create a Pharmacist
+1. Fill in form:
+   - Email: `pharmacist@test.com`
+   - Password: `Test@123`
+   - Role: **Pharmacist**
+   - Display Name: `Senior Pharmacist`
+2. Click **Create Account**
+
+### Create Lab Technician
+1. Fill in form:
+   - Email: `lab@test.com`
+   - Password: `Test@123`
+   - Role: **Lab Technician**
+   - Display Name: `Lab Tech`
+2. Click **Create Account**
+
+### Create Accountant
+1. Fill in form:
+   - Email: `accountant@test.com`
+   - Password: `Test@123`
+   - Role: **Accountant**
+   - Display Name: `Finance Manager`
+2. Click **Create Account**
+
+---
+
+## Test Patient Workflow
+
+### 1. Receptionist: Record Patient
+1. Logout and login as: `receptionist@test.com`
+2. Go to "Search Patient"
+3. Enter:
+   - Name: `John Doe`
+   - Phone: `0123456789`
+4. Click **Search**
+5. Fill in vitals:
+   - Weight: `75`
+   - Temperature: `37.2`
+   - Blood Pressure: `120/80`
+   - Chief Complaint: `Severe headache and fever`
+6. Select **Dr. John Smith** from dropdown
+7. Click **Send to Doctor**
+
+### 2. Doctor: Diagnose Patient
+1. Logout and login as: `doctor@test.com`
+2. Click **Go Online**
+3. Go to "Pending Patients"
+4. Click **View & Diagnose**
+5. Enter diagnosis: `Migraine with fever, viral infection`
+6. Enter drugs: `Paracetamol 500mg, Ibuprofen 200mg`
+7. Select: **Pharmacy** from dropdown
+8. Click **Submit Diagnosis**
+
+### 3. Pharmacist: Dispense Medication
+1. Logout and login as: `pharmacist@test.com`
+2. First add drugs to inventory:
+   - Click **Drug Inventory** tab
+   - Add Drug:
+     - Name: `Paracetamol 500mg`
+     - Quantity: `100`
+     - Purchase Price: `0.50`
+     - Sales Price: `1.50`
+   - Click **Add/Update Drug**
+   - Repeat for `Ibuprofen 200mg` with same prices
+3. Go to **Prescriptions** tab
+4. Click **Dispense Medication**
+5. Enter quantities:
+   - Paracetamol: `20`
+   - Ibuprofen: `10`
+6. Click **Complete Dispensing & Bill**
+
+### 4. Accountant: Collect Payment
+1. Logout and login as: `accountant@test.com`
+2. Go to **Pending Bills**
+3. Click **Record Payment**
+4. Enter:
+   - Amount Paid: `45.00` (or the calculated bill)
+   - Payment Method: **Cash**
+5. Click **Record Payment**
+
+---
+
+## Admin Tasks
+
+### Add Drug to Inventory
+1. As Admin, login
+2. In another browser tab as **Pharmacist**:
+   - Go to Drug Inventory
+   - Click "Add/Update Drug"
+   - Fill in details
+   - Click "Add/Update Drug"
+
+### Rename Doctor Account
+1. Go to **Staff Management**
+2. In the table, find the doctor
+3. Click the "Display Name" field
+4. Change text (e.g., from "doctor1" to "Dr. John")
+5. Click **Update**
+
+### View Pharmacy Stock
+1. Go to **Pharmacy Stock** tab
+2. See all drugs and quantities in inventory
+
+### Delete Staff Account
+1. Go to **Staff Management**
+2. Click **Delete** button next to staff member
+3. Confirm deletion
+
+---
+
+## Quick Reference: Login Credentials
+
+| Role | Email | Password |
+|------|-------|----------|
+| Admin | admin@dreycare.com | Admin@123 |
+| Receptionist | receptionist@test.com | Test@123 |
+| Doctor | doctor@test.com | Test@123 |
+| Pharmacist | pharmacist@test.com | Test@123 |
+| Lab Tech | lab@test.com | Test@123 |
+| Accountant | accountant@test.com | Test@123 |
+
+---
+
+## Troubleshooting
+
+### Login says "Invalid credentials"
+- Check spelling of email
+- Verify password matches what you entered
+- Check Supabase Auth has the user
+
+### Can't find pending patients
+- Doctor must go **Online** first
+- Patient file must be sent to doctor
+- Refresh the page
+
+### Pharmacy stock not showing
+- Drug must be added to inventory first
+- Drug name must match exactly
+
+### No online doctors in dropdown
+- No doctors are logged in
+- Ask doctor to login and go online
+
+---
+
+## Full Documentation
+
+For complete details, see:
+- `README.md` - Full feature list
+- `SETUP_INSTRUCTIONS.txt` - Detailed setup
+- `DATABASE_SETUP.sql` - Database schema
+
+---
+
+**You're all set! Start using DreyCare now!** 🚀

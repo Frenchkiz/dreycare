@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DreyCare - Hospital Management System</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <!-- Login Page -->
+    <div id="loginPage" class="page">
+        <div class="login-container">
+            <div class="login-box">
+                <div class="logo">
+                    <h1>DreyCare</h1>
+                    <p>Hospital Management System</p>
+                </div>
+                <form id="loginForm" onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label for="loginEmail">Email</label>
+                        <input type="email" id="loginEmail" required placeholder="Enter your email">
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">Password</label>
+                        <input type="password" id="loginPassword" required placeholder="Enter your password">
+                    </div>
+                    <button type="submit" class="btn-primary">Login</button>
+                    <div id="loginError" class="error-message"></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="adminDashboard" class="page hidden">
+        <nav class="navbar">
+            <div class="nav-brand">DreyCare - Admin Dashboard</div>
+            <div class="nav-right">
+                <span id="adminUser"></span>
+                <button onclick="handleLogout()" class="btn-logout">Logout</button>
+            </div>
+        </nav>
+
+        <div class="admin-container">
+            <div class="admin-menu">
+                <button class="menu-btn active" onclick="switchAdminTab('staffManagement')">Staff Management</button>
+                <button class="menu-btn" onclick="switchAdminTab('pharmacyStock')">Pharmacy Stock</button>
+                <button class="menu-btn" onclick="switchAdminTab('reports')">Reports</button>
+            </div>
+
+            <div class="admin-content">
+                <!-- Staff Management Tab -->
+                <div id="staffManagement" class="admin-tab active">
+                    <h2>Staff Management</h2>
+                    
+                    <div class="create-staff-section">
+                        <h3>Create New Staff Account</h3>
+                        <form id="createStaffForm" onsubmit="handleCreateStaff(event)">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="staffEmail">Email</label>
+                                    <input type="email" id="staffEmail" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="staffPassword">Password</label>
+                                    <input type="password" id="staffPassword" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="staffRole">Role</label>
+                                    <select id="staffRole" required>
+                                        <option value="">Select Role</option>
+                                        <option value="doctor">Doctor</option>
+                                        <option value="pharmacist">Pharmacist</option>
+                                        <option value="lab_technician">Lab Technician</option>
+                                        <option value="receptionist">Receptionist</option>
+                                        <option value="accountant">Accountant</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="staffName">Display Name (for doctors)</label>
+                                    <input type="text" id="staffName" placeholder="e.g., Dr John">
+                                </div>
+                                <button type="submit" class="btn-primary">Create Account</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="staff-list-section">
+                        <h3>Registered Staff</h3>
+                        <table id="staffTable" class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Display Name</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="staffTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Pharmacy Stock Tab -->
+                <div id="pharmacyStock" class="admin-tab hidden">
+                    <h2>Pharmacy Stock Overview</h2>
+                    <table id="stockTable" class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Drug Name</th>
+                                <th>Quantity</th>
+                                <th>Purchase Price</th>
+                                <th>Sales Price</th>
+                                <th>Stock Value</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stockTableBody">
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Reports Tab -->
+                <div id="reports" class="admin-tab hidden">
+                    <h2>Reports & Analytics</h2>
+                    <div class="report-section">
+                        <div class="report-card">
+                            <h3>Total Staff</h3>
+                            <p id="totalStaff">0</p>
+                        </div>
+                        <div class="report-card">
+                            <h3>Total Drugs in Stock</h3>
+                            <p id="totalDrugs">0</p>
+                        </div>
+                        <div class="report-card">
+                            <h3>Pharmacy Stock Value</h3>
+                            <p id="stockValue">$0.00</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Receptionist Dashboard -->
+    <div id="receptionistDashboard" class="page hidden">
+        <nav class="navbar">
+            <div class="nav-brand">DreyCare - Front Desk</div>
+            <div class="nav-right">
+                <span id="receptionistUser"></span>
+                <button onclick="handleLogout()" class="btn-logout">Logout</button>
+            </div>
+        </nav>
+
+        <div class="dashboard-container">
+            <div class="dashboard-menu">
+                <button class="menu-btn active" onclick="switchReceptionistTab('searchPatient')">Search Patient</button>
+                <button class="menu-btn" onclick="switchReceptionistTab('activeMessages')">Messages</button>
+            </div>
+
+            <div class="dashboard-content">
+                <!-- Search Patient Tab -->
+                <div id="searchPatient" class="dashboard-tab active">
+                    <h2>Patient Registration & Vitals</h2>
+                    
+                    <div class="search-section">
+                        <h3>Search Patient or Create New Record</h3>
+                        <form id="patientSearchForm" onsubmit="handlePatientSearch(event)">
+                            <div class="form-row">
+                                <input type="text" id="patientName" placeholder="Patient Name" required>
+                                <input type="tel" id="patientPhone" placeholder="Phone Number" required>
+                                <button type="submit" class="btn-primary">Search</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div id="patientDetailsSection" class="patient-section hidden">
+                        <h3>Patient Details & Vitals</h3>
+                        <form id="patientVitalsForm" onsubmit="handleRecordVitals(event)">
+                            <div class="form-group">
+                                <label for="patientFullName">Full Name</label>
+                                <input type="text" id="patientFullName" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="patientDateOfBirth">Date of Birth</label>
+                                <input type="date" id="patientDateOfBirth">
+                            </div>
+                            <div class="form-group">
+                                <label for="patientGender">Gender</label>
+                                <select id="patientGender">
+                                    <option value="">Select</option>
+                                    <option value="male">Male</option>
+                                    <option value="female">Female</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="patientAddress">Address</label>
+                                <input type="text" id="patientAddress">
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="patientWeight">Weight (kg)</label>
+                                    <input type="number" id="patientWeight" step="0.1">
+                                </div>
+                                <div class="form-group">
+                                    <label for="patientHeight">Height (cm)</label>
+                                    <input type="number" id="patientHeight" step="0.1">
+                                </div>
+                                <div class="form-group">
+                                    <label for="patientTemperature">Temperature (°C)</label>
+                                    <input type="number" id="patientTemperature" step="0.1">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="patientBloodPressure">Blood Pressure (mmHg)</label>
+                                    <input type="text" id="patientBloodPressure" placeholder="120/80">
+                                </div>
+                                <div class="form-group">
+                                    <label for="patientHeartRate">Heart Rate (bpm)</label>
+                                    <input type="number" id="patientHeartRate">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="patientChiefComplaint">Chief Complaint</label>
+                                <textarea id="patientChiefComplaint" rows="3"></textarea>
+                            </div>
+
+                            <div class="send-to-doctor-section">
+                                <label for="selectDoctor">Send to Doctor:</label>
+                                <div class="form-row">
+                                    <select id="selectDoctor" required>
+                                        <option value="">Select Doctor</option>
+                                    </select>
+                                    <button type="submit" class="btn-primary">Send to Doctor</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Messages Tab -->
+                <div id="activeMessages" class="dashboard-tab hidden">
+                    <h2>Patient File Status</h2>
+                    <div id="messagesList" class="messages-list">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Doctor Dashboard -->
+    <div id="doctorDashboard" class="page hidden">
+        <nav class="navbar">
+            <div class="nav-brand">DreyCare - Doctor Dashboard</div>
+            <div class="nav-right">
+                <span id="doctorUser"></span>
+                <button id="onlineToggle" class="btn-online" onclick="toggleOnlineStatus()">Go Online</button>
+                <button onclick="handleLogout()" class="btn-logout">Logout</button>
+            </div>
+        </nav>
+
+        <div class="dashboard-container">
+            <div class="dashboard-menu">
+                <button class="menu-btn active" onclick="switchDoctorTab('pendingPatients')">Pending Patients</button>
+                <button class="menu-btn" onclick="switchDoctorTab('myPatients')">My Patients</button>
+            </div>
+
+            <div class="dashboard-content">
+                <!-- Pending Patients Tab -->
+                <div id="pendingPatients" class="dashboard-tab active">
+                    <h2>Patient Files Awaiting Diagnosis</h2>
+                    <div id="pendingPatientsList" class="patients-list">
+                    </div>
+                </div>
+
+                <!-- My Patients Tab -->
+                <div id="myPatients" class="dashboard-tab hidden">
+                    <h2>My Diagnosed Patients</h2>
+                    <div id="myPatientsList" class="patients-list">
+                    </div>
+                </div>
+
+                <!-- Patient File Modal -->
+                <div id="patientFileModal" class="modal hidden">
+                    <div class="modal-content">
+                        <span class="modal-close" onclick="closePatientModal()">&times;</span>
+                        <div id="modalPatientDetails"></div>
+                        <div id="diagnosisSection" class="diagnosis-section">
+                            <h3>Doctor's Diagnosis</h3>
+                            <textarea id="diagnosisText" rows="5" placeholder="Enter diagnosis..."></textarea>
+                            <div class="form-group">
+                                <label for="prescribedDrugs">Prescribed Drugs (comma-separated)</label>
+                                <textarea id="prescribedDrugs" rows="3" placeholder="Drug1, Drug2, Drug3..."></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="nextAction">Send to:</label>
+                                <select id="nextAction" required>
+                                    <option value="">Select Action</option>
+                                    <option value="lab">Laboratory (for blood test)</option>
+                                    <option value="pharmacy">Pharmacy (for medication)</option>
+                                    <option value="accountant">Accounts (for billing)</option>
+                                    <option value="front_desk">Front Desk</option>
+                                </select>
+                            </div>
+                            <button onclick="submitDiagnosis()" class="btn-primary">Submit Diagnosis</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pharmacist Dashboard -->
+    <div id="pharmacistDashboard" class="page hidden">
+        <nav class="navbar">
+            <div class="nav-brand">DreyCare - Pharmacy</div>
+            <div class="nav-right">
+                <span id="pharmacistUser"></span>
+                <button onclick="handleLogout()" class="btn-logout">Logout</button>
+            </div>
+        </nav>
+
+        <div class="dashboard-container">
+            <div class="dashboard-menu">
+                <button class="menu-btn active" onclick="switchPharmacistTab('prescriptions')">Prescriptions</button>
+                <button class="menu-btn" onclick="switchPharmacistTab('inventory')">Drug Inventory</button>
+                <button class="menu-btn" onclick="switchPharmacistTab('sales')">Sales Records</button>
+            </div>
+
+            <div class="dashboard-content">
+                <!-- Prescriptions Tab -->
+                <div id="prescriptions" class="dashboard-tab active">
+                    <h2>Patient Prescriptions</h2>
+                    <div id="prescriptionsList" class="messages-list">
+                    </div>
+                </div>
+
+                <!-- Inventory Tab -->
+                <div id="inventory" class="dashboard-tab hidden">
+                    <h2>Drug Inventory Management</h2>
+                    
+                    <div class="add-drug-section">
+                        <h3>Add/Update Drug</h3>
+                        <form id="addDrugForm" onsubmit="handleAddDrug(event)">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="drugName">Drug Name</label>
+                                    <input type="text" id="drugName" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="drugQuantity">Quantity</label>
+                                    <input type="number" id="drugQuantity" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="purchasePrice">Purchase Price</label>
+                                    <input type="number" id="purchasePrice" step="0.01" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="salesPrice">Sales Price</label>
+                                    <input type="number" id="salesPrice" step="0.01" required>
+                                </div>
+                                <button type="submit" class="btn-primary">Add/Update Drug</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <h3>Current Inventory</h3>
+                    <table id="inventoryTable" class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Drug Name</th>
+                                <th>Quantity</th>
+                                <th>Purchase Price</th>
+                                <th>Sales Price</th>
+                                <th>Stock Value</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryTableBody">
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Sales Tab -->
+                <div id="sales" class="dashboard-tab hidden">
+                    <h2>Sales Records</h2>
+                    <table id="salesTable" class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Patient Name</th>
+                                <th>Drug Name</th>
+                                <th>Quantity</th>
+                                <th>Unit Price</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="salesTableBody">
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Dispense Modal -->
+                <div id="dispenseModal" class="modal hidden">
+                    <div class="modal-content">
+                        <span class="modal-close" onclick="closeDispenseModal()">&times;</span>
+                        <h3>Dispense Medication</h3>
+                        <div id="modalPrescriptionDetails"></div>
+                        <form id="dispenseForm" onsubmit="handleDispenseMedication(event)">
+                            <div id="dispenseItemsContainer"></div>
+                            <div class="form-group">
+                                <label for="billAmount">Total Bill Amount</label>
+                                <input type="number" id="billAmount" step="0.01" readonly>
+                            </div>
+                            <button type="submit" class="btn-primary">Complete Dispensing & Bill</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lab Technician Dashboard -->
+    <div id="labTechnicianDashboard" class="page hidden">
+        <nav class="navbar">
+            <div class="nav-brand">DreyCare - Laboratory</div>
+            <div class="nav-right">
+                <span id="labUser"></span>
+                <button onclick="handleLogout()" class="btn-logout">Logout</button>
+            </div>
+        </nav>
+
+        <div class="dashboard-container">
+            <div class="dashboard-menu">
+                <button class="menu-btn active" onclick="switchLabTab('pendingTests')">Pending Tests</button>
+                <button class="menu-btn" onclick="switchLabTab('completedTests')">Completed Tests</button>
+            </div>
+
+            <div class="dashboard-content">
+                <!-- Pending Tests Tab -->
+                <div id="pendingTests" class="dashboard-tab active">
+                    <h2>Tests Awaiting Processing</h2>
+                    <div id="pendingTestsList" class="messages-list">
+                    </div>
+                </div>
+
+                <!-- Completed Tests Tab -->
+                <div id="completedTests" class="dashboard-tab hidden">
+                    <h2>Completed Tests</h2>
+                    <div id="completedTestsList" class="messages-list">
+                    </div>
+                </div>
+
+                <!-- Test Results Modal -->
+                <div id="testResultsModal" class="modal hidden">
+                    <div class="modal-content">
+                        <span class="modal-close" onclick="closeTestModal()">&times;</span>
+                        <h3>Lab Test Results</h3>
+                        <div id="modalTestDetails"></div>
+                        <form id="testResultsForm" onsubmit="handleSubmitTestResults(event)">
+                            <div class="form-group">
+                                <label for="testResults">Test Results</label>
+                                <textarea id="testResults" rows="5" placeholder="Enter test results..."></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="sendTestResultsTo">Send Results to:</label>
+                                <select id="sendTestResultsTo" required>
+                                    <option value="">Select Recipient</option>
+                                    <option value="doctor">Doctor</option>
+                                    <option value="front_desk">Front Desk</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn-primary">Submit Results</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Accountant Dashboard -->
+    <div id="accountantDashboard" class="page hidden">
+        <nav class="navbar">
+            <div class="nav-brand">DreyCare - Accounts Department</div>
+            <div class="nav-right">
+                <span id="accountantUser"></span>
+                <button onclick="handleLogout()" class="btn-logout">Logout</button>
+            </div>
+        </nav>
+
+        <div class="dashboard-container">
+            <div class="dashboard-menu">
+                <button class="menu-btn active" onclick="switchAccountantTab('pendingBills')">Pending Bills</button>
+                <button class="menu-btn" onclick="switchAccountantTab('paidBills')">Paid Bills</button>
+            </div>
+
+            <div class="dashboard-content">
+                <!-- Pending Bills Tab -->
+                <div id="pendingBills" class="dashboard-tab active">
+                    <h2>Pending Patient Bills</h2>
+                    <div id="pendingBillsList" class="messages-list">
+                    </div>
+                </div>
+
+                <!-- Paid Bills Tab -->
+                <div id="paidBills" class="dashboard-tab hidden">
+                    <h2>Paid Bills</h2>
+                    <table id="paidBillsTable" class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Patient Name</th>
+                                <th>Amount</th>
+                                <th>Payment Method</th>
+                            </tr>
+                        </thead>
+                        <tbody id="paidBillsTableBody">
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Bill Payment Modal -->
+                <div id="billPaymentModal" class="modal hidden">
+                    <div class="modal-content">
+                        <span class="modal-close" onclick="closeBillModal()">&times;</span>
+                        <h3>Record Payment</h3>
+                        <div id="modalBillDetails"></div>
+                        <form id="billPaymentForm" onsubmit="handleRecordPayment(event)">
+                            <div class="form-group">
+                                <label for="amountPaid">Amount Paid</label>
+                                <input type="number" id="amountPaid" step="0.01" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="paymentMethod">Payment Method</label>
+                                <select id="paymentMethod" required>
+                                    <option value="">Select Method</option>
+                                    <option value="cash">Cash</option>
+                                    <option value="card">Card</option>
+                                    <option value="transfer">Bank Transfer</option>
+                                    <option value="check">Check</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="paymentNotes">Notes</label>
+                                <textarea id="paymentNotes" rows="3"></textarea>
+                            </div>
+                            <button type="submit" class="btn-primary">Record Payment</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

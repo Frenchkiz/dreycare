@@ -1,0 +1,168 @@
+<!-- IMPORTANT: Add this script to your index.html in the <head> section -->
+<!-- This is required for Supabase to work with the app -->
+
+<!-- ADD THIS LINE TO THE <head> SECTION OF index.html: -->
+<!--
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+-->
+
+<!-- UPDATED index.html HEAD SECTION -->
+<!--
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DreyCare - Hospital Management System</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+-->
+
+<!-- ===================================================== -->
+<!-- SETUP INSTRUCTIONS FOR DREYCARE -->
+<!-- ===================================================== -->
+
+DREYCARE - HOSPITAL MANAGEMENT SYSTEM
+Installation & Setup Guide
+
+1. UPDATE THE HTML FILE:
+   - Replace the <head> section of your index.html with the one shown above
+   - Ensure the Supabase CDN script is included
+
+2. DATABASE SETUP:
+   a) Log in to your Supabase dashboard
+   b) Go to SQL Editor
+   c) Copy all SQL from DATABASE_SETUP.sql file
+   d) Paste it into the Supabase SQL Editor
+   e) Run all the queries
+
+3. CREATE ADMIN ACCOUNT:
+   a) Go to Authentication > Users in Supabase
+   b) Click "Add User"
+   c) Create admin account with:
+      - Email: admin@dreycare.com (or your preferred admin email)
+      - Password: (set a strong password)
+   d) Copy the User ID
+   e) Go back to SQL Editor and run:
+   
+   INSERT INTO staff (email, role, display_name, user_id, is_active)
+   VALUES (
+       'admin@dreycare.com',
+       'admin',
+       'Administrator',
+       'PASTE_THE_USER_ID_HERE',
+       true
+   );
+
+4. CREATE STORAGE BUCKET:
+   a) Go to Storage in your Supabase dashboard
+   b) Create a new bucket named "patient-documents"
+   c) Set it to Private
+   d) Go to Policies (in the Policies tab of the bucket)
+   e) Add the following policies:
+   
+   POLICY 1: "Staff can upload documents"
+   - Target roles: authenticated
+   - Check expression: 
+     (SELECT auth.uid()) = (SELECT user_id FROM staff WHERE id = to_user_id)
+   - Grant: INSERT
+   
+   POLICY 2: "Staff can view documents"
+   - Target roles: authenticated
+   - Check expression: 
+     (SELECT auth.uid()) IS NOT NULL
+   - Grant: SELECT
+
+5. CONFIGURE YOUR APP:
+   a) Open script.js in your editor
+   b) Update these lines at the top:
+      const SUPABASE_URL = 'https://YOUR_PROJECT.supabase.co';
+      const SUPABASE_KEY = 'YOUR_ANON_KEY';
+   
+   c) You can find these in Supabase:
+      - Settings > API > Project URL (SUPABASE_URL)
+      - Settings > API > anon/public key (SUPABASE_KEY)
+
+6. TEST LOGIN:
+   - Open index.html in a browser
+   - Login with admin email and password you created
+   - You should see the Admin Dashboard
+
+APP FLOW:
+
+1. RECEPTIONIST:
+   - Logs in with credentials created by admin
+   - Searches for patient by name and phone
+   - Records patient vitals (weight, BP, temperature, etc.)
+   - Selects doctor and sends patient file
+
+2. DOCTOR:
+   - Logs in and goes "Online"
+   - Receives patient files from receptionist
+   - Reviews patient vitals and history
+   - Writes diagnosis
+   - Sends patient to Lab, Pharmacy, Accounts, or back to Receptionist
+
+3. LAB TECHNICIAN:
+   - Logs in and receives patient files from doctor
+   - Performs tests
+   - Enters test results
+   - Sends results to doctor or front desk
+
+4. PHARMACIST:
+   - Logs in and manages drug inventory
+   - Receives prescriptions from doctor
+   - Dispenses medications
+   - Updates stock levels automatically
+   - Bills patients
+
+5. ACCOUNTANT:
+   - Logs in and sees pending bills
+   - Records patient payments
+   - Tracks payment history
+
+6. ADMIN:
+   - Creates staff accounts and assigns roles
+   - Renames doctor accounts (e.g., Dr John)
+   - Deletes staff accounts
+   - Views pharmacy stock overview
+   - Monitors system reports
+
+FEATURES:
+
+✓ Role-Based Access Control
+✓ Real-Time Patient File Tracking
+✓ Secure Authentication
+✓ Drug Inventory Management
+✓ Automated Stock Deduction
+✓ Patient Billing System
+✓ Inter-Departmental Messaging
+✓ Staff Online/Offline Status
+✓ Comprehensive Audit Trail
+
+IMPORTANT SECURITY NOTES:
+
+1. Change admin credentials after initial setup
+2. Use strong passwords for all accounts
+3. Set up Supabase RLS (Row Level Security) - already configured in SQL
+4. Regular backups of your database
+5. Only share API keys with trusted environments
+6. The anon key shown is limited to authenticated users via RLS
+
+TROUBLESHOOTING:
+
+Problem: "Supabase client not loaded"
+Solution: Ensure the CDN script is in the <head> section
+
+Problem: "Login fails with auth error"
+Solution: Check that your SUPABASE_URL and SUPABASE_KEY are correct in script.js
+
+Problem: "Can't see dashboard"
+Solution: Ensure admin user has the correct role in the staff table
+
+Problem: "Staff can't login"
+Solution: Make sure admin created the staff account first
+
+SUPPORT:
+For more information about Supabase, visit: https://supabase.com/docs
